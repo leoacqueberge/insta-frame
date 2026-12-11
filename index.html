@@ -6,6 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="frame">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
 <script>
   // Safari 26+ on iPhone floats its toolbar over the bottom of the page,
   // and env(safe-area-inset-bottom) doesn't include it: flag it so the tab bar
@@ -200,7 +202,9 @@
     body {
       position: fixed; inset: 0;
       display: flex; flex-direction: column;
-      background: #000;
+      /* White on top so the status bar area matches the page; black at the bottom
+         behind the panel's rounded corners and the tab bar */
+      background: linear-gradient(#fff 50%, #000 50%);
       -webkit-tap-highlight-color: transparent;
     }
     main {
