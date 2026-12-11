@@ -166,6 +166,7 @@
   }
   .stage { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: calc(100vh - 96px); }
   canvas#preview {
+    cursor: pointer;
     max-width: 100%; max-height: 100%;
     width: auto; height: auto; min-width: 0; min-height: 0;
     border: 1px solid var(--border);
@@ -395,20 +396,56 @@ function draw(ctx, W, H) {
   ctx.restore();
 }
 
+// Empty state drawn in the preview: dashed drop area, upload icon, two lines of text
+function drawPlaceholder(ctx, W, H) {
+  const dark = state.theme === 'dark';
+  const u = Math.min(W, H);
+  const m = u * 0.06;
+  const hover = preview.matches(':hover') || drop.classList.contains('over');
+
+  // dashed area
+  ctx.save();
+  ctx.fillStyle = hover ? (dark ? '#18181b' : '#f4f4f5') : (dark ? '#0a0a0a' : '#fafafa');
+  ctx.strokeStyle = hover ? (dark ? '#71717a' : '#a1a1aa') : (dark ? '#3f3f46' : '#d4d4d8');
+  ctx.lineWidth = Math.max(1, u / 300);
+  ctx.setLineDash([u / 60, u / 90]);
+  ctx.beginPath();
+  ctx.roundRect(m, m, W - 2 * m, H - 2 * m, u / 40);
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // icon in a circle
+  const cx = W / 2, cy = H / 2 - u * 0.07, r = u * 0.065;
+  ctx.fillStyle = dark ? '#27272a' : '#ffffff';
+  ctx.strokeStyle = dark ? '#3f3f46' : '#e4e4e7';
+  ctx.lineWidth = Math.max(1, u / 400);
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  const fg = dark ? '#fafafa' : '#18181b';
+  ctx.strokeStyle = fg; ctx.lineWidth = u / 180; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const a = r * 0.42;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + a); ctx.lineTo(cx, cy - a);
+  ctx.moveTo(cx - a * 0.75, cy - a * 0.25); ctx.lineTo(cx, cy - a); ctx.lineTo(cx + a * 0.75, cy - a * 0.25);
+  ctx.stroke();
+
+  // text
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = fg;
+  ctx.font = `500 ${Math.round(u / 28)}px "Geist Mono", ui-monospace, monospace`;
+  ctx.fillText('choisir une photo', cx, cy + r + u * 0.06);
+  ctx.fillStyle = '#71717a';
+  ctx.font = `400 ${Math.round(u / 40)}px "Geist Mono", ui-monospace, monospace`;
+  ctx.fillText('cliquer ou glisser-déposer', cx, cy + r + u * 0.11);
+}
+
 function render() {
   const [W, H] = SIZES[state.ratio];
   const scale = 1200 / Math.max(W, H) * (window.devicePixelRatio > 1 ? 1.5 : 1);
   preview.width = Math.round(W * scale);
   preview.height = Math.round(H * scale);
   draw(preview.getContext('2d'), preview.width, preview.height);
-  if (!state.img) {
-    const ctx = preview.getContext('2d');
-    ctx.fillStyle = '#9a9a9a';
-    ctx.font = `500 ${Math.round(preview.width / 26)}px "Geist Mono", ui-monospace, monospace`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('+ choisir une photo', preview.width / 2, preview.height / 2);
-    preview.style.cursor = 'pointer';
-  } else preview.style.cursor = '';
+  if (!state.img) drawPlaceholder(preview.getContext('2d'), preview.width, preview.height);
+  preview.title = state.img ? 'cliquer pour changer de photo' : 'choisir une photo';
   $('sizeHint').textContent = `${W} × ${H} px`;
 }
 
@@ -434,8 +471,8 @@ async function loadFile(file) {
 // Upload / drag & drop
 $('file').addEventListener('change', e => loadFile(e.target.files[0]));
 const drop = $('drop');
-['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
-['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (!drop.classList.contains('over')) { drop.classList.add('over'); if (!state.img) render(); } }));
+['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); if (!state.img) render(); }));
 document.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
 
 // Segmented controls
@@ -498,8 +535,11 @@ $('tabbar').addEventListener('click', e => {
   }
   setTab(b.dataset.tab);
 });
-// Tap the empty preview to pick a photo
-preview.addEventListener('click', () => { if (!state.img) $('file').click(); });
+// Click the preview to pick (or replace) a photo
+preview.addEventListener('click', () => $('file').click());
+preview.addEventListener('mouseenter', () => { if (!state.img) render(); });
+preview.addEventListener('mouseleave', () => { if (!state.img) render(); });
+document.fonts && document.fonts.ready.then(render);
 setTab('photo');
 
 render();
