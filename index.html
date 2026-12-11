@@ -193,6 +193,7 @@
     background: #fff;
     box-shadow: 0 1px 3px rgba(0,0,0,.06);
   }
+  canvas#preview.empty { border: 0; box-shadow: none; background: transparent; }
 
   .tabbar { display: none; }
 
@@ -427,14 +428,15 @@ function draw(ctx, W, H) {
 function drawPlaceholder(ctx, W, H) {
   const dark = state.theme === 'dark';
   const u = Math.min(W, H);
-  const m = u * 0.06;
+  const m = Math.max(1, u / 300);
   const hover = preview.matches(':hover') || drop.classList.contains('over');
 
+  ctx.clearRect(0, 0, W, H);
   // dashed area
   ctx.save();
   ctx.fillStyle = hover ? (dark ? '#18181b' : '#f4f4f5') : (dark ? '#0a0a0a' : '#fafafa');
   ctx.strokeStyle = hover ? (dark ? '#71717a' : '#a1a1aa') : (dark ? '#3f3f46' : '#d4d4d8');
-  ctx.lineWidth = Math.max(1, u / 300);
+  ctx.lineWidth = Math.max(1, u / 300) * 1.5;
   ctx.setLineDash([u / 60, u / 90]);
   ctx.beginPath();
   ctx.roundRect(m, m, W - 2 * m, H - 2 * m, u / 40);
@@ -472,6 +474,7 @@ function render() {
   preview.height = Math.round(H * scale);
   draw(preview.getContext('2d'), preview.width, preview.height);
   if (!state.img) drawPlaceholder(preview.getContext('2d'), preview.width, preview.height);
+  preview.classList.toggle('empty', !state.img);
   preview.title = state.img ? 'cliquer pour changer de photo' : 'choisir une photo';
   $('sizeHint').textContent = `${W} × ${H} px`;
   fitPreview();
