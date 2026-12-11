@@ -428,7 +428,7 @@ function draw(ctx, W, H) {
 function drawPlaceholder(ctx, W, H) {
   const dark = state.theme === 'dark';
   const u = Math.min(W, H);
-  const m = Math.max(1, u / 300);
+  const m = u * 0.2;
   const hover = preview.matches(':hover') || drop.classList.contains('over');
 
   ctx.clearRect(0, 0, W, H);
