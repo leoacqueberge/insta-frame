@@ -249,13 +249,13 @@
   </div>
 
   <div class="group" data-panel="border">
-    <div class="label">bordure <b id="borderVal">18</b></div>
-    <div class="slider"><input type="range" id="border" min="0" max="50" step="1" value="18"></div>
+    <div class="label">bordure <b id="borderVal">10</b></div>
+    <div class="slider"><input type="range" id="border" min="0" max="50" step="1" value="10"></div>
   </div>
 
   <div class="group" data-panel="border">
-    <div class="label">imperfection <b id="roughVal">5</b></div>
-    <div class="slider"><input type="range" id="rough" min="0" max="10" step="1" value="5"></div>
+    <div class="label">imperfection <b id="roughVal">2</b></div>
+    <div class="slider"><input type="range" id="rough" min="0" max="10" step="1" value="2"></div>
     <button class="ghost" id="reroll"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>nouvelle variation</button>
     <p class="desc">bords irréguliers façon scan argentique. 0 = bordure nette.</p>
   </div>
@@ -285,7 +285,7 @@
 
 <script>
 const SIZES = { square: [3840, 3840], story: [2160, 3840] };
-const state = { img: null, name: 'photo', ratio: 'square', inset: 8, border: 18, rough: 5, seed: 7 };
+const state = { img: null, name: 'photo', ratio: 'square', inset: 8, border: 10, rough: 2, seed: 7 };
 
 const $ = id => document.getElementById(id);
 const preview = $('preview');
