@@ -68,7 +68,7 @@
 
   /* Label + description */
   .group { display: flex; flex-direction: column; gap: 10px; }
-  .label { font-size: 14px; font-weight: 500; line-height: 1; display: flex; justify-content: space-between; align-items: center; }
+  .label { font-size: 12px; font-weight: 500; line-height: 1; text-transform: uppercase; letter-spacing: .06em; display: flex; justify-content: space-between; align-items: center; }
   .label b {
     font-weight: 500; font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums;
   }
@@ -225,7 +225,7 @@
     aside .group { display: none; }
     aside .group.active { display: flex; }
     aside .group.active + .group.active { margin-top: 14px; }
-    .label { font-size: 14px; }
+    .label { font-size: 12px; }
     .desc { display: none; }
     #sizeHint { display: block; }
 
@@ -428,7 +428,7 @@ function draw(ctx, W, H) {
 function drawPlaceholder(ctx, W, H) {
   const dark = state.theme === 'dark';
   const u = Math.min(W, H);
-  const m = u * 0.2;
+  const m = u * 0.1;
   const hover = preview.matches(':hover') || drop.classList.contains('over');
 
   ctx.clearRect(0, 0, W, H);
@@ -443,14 +443,16 @@ function drawPlaceholder(ctx, W, H) {
   ctx.fill(); ctx.stroke();
   ctx.restore();
 
-  // just an arrow
-  const cx = W / 2, cy = H / 2, a = u * 0.035;
+  // same upload icon as the sidebar button (24×24 SVG paths)
+  const size = u * 0.09, k = size / 24;
+  ctx.save();
+  ctx.translate(W / 2 - size / 2, H / 2 - size / 2);
+  ctx.scale(k, k);
   ctx.strokeStyle = hover ? (dark ? '#fafafa' : '#18181b') : (dark ? '#a1a1aa' : '#71717a');
-  ctx.lineWidth = u / 220; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx, cy + a); ctx.lineTo(cx, cy - a);
-  ctx.moveTo(cx - a * 0.7, cy - a * 0.3); ctx.lineTo(cx, cy - a); ctx.lineTo(cx + a * 0.7, cy - a * 0.3);
-  ctx.stroke();
+  ctx.lineWidth = 1.75; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.stroke(new Path2D('M12 15V3m0 0L7 8m5-5 5 5'));
+  ctx.stroke(new Path2D('M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4'));
+  ctx.restore();
 }
 
 function render() {
