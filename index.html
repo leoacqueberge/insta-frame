@@ -6,76 +6,99 @@
 <title>Frame — cadre blanc pour Insta</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+  /* shadcn (zinc) tokens */
   :root {
-    --bg: #ffffff;
-    --side: #f4f4f4;
-    --btn: #f0f0f0;
-    --ink: #000;
-    --muted: #8a8a8a;
-    --line: #e4e4e4;
-    --radius: 12px;
+    --background: #ffffff;
+    --foreground: #09090b;
+    --sidebar: #fafafa;
+    --muted: #f4f4f5;
+    --muted-foreground: #71717a;
+    --accent: #f4f4f5;
+    --border: #e4e4e7;
+    --input: #e4e4e7;
+    --primary: #18181b;
+    --primary-foreground: #fafafa;
+    --ring: #a1a1aa;
+    --radius: 10px;
+    /* aliases used elsewhere */
+    --ink: var(--foreground);
+    --line: var(--border);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body {
-    font: 15px/1.5 "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-    background: var(--bg);
-    color: var(--ink);
+    font: 14px/1.5 "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    background: var(--background);
+    color: var(--foreground);
     display: grid;
-    grid-template-columns: 380px 1fr;
+    grid-template-columns: 340px 1fr;
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
   }
+  /* Sidebar */
   aside {
-    background: var(--side);
-    padding: 34px 28px 28px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    padding: 28px 24px 24px;
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: 24px;
     overflow-y: auto;
   }
-  .brand { display: flex; flex-direction: column; gap: 2px; }
-  .brand small { color: var(--muted); font-size: 13px; }
-  h1 { font-size: 26px; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+  .brand { display: flex; align-items: baseline; justify-content: space-between; }
+  .brand small { color: var(--muted-foreground); font-size: 12px; }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: -0.01em; order: -1; }
 
+  /* Label + description */
   .group { display: flex; flex-direction: column; gap: 10px; }
-  .label { font-size: 17px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
-  .label b { font-weight: 500; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .desc { font-size: 13px; color: var(--muted); margin: 0 4px; line-height: 1.55; }
+  .label { font-size: 14px; font-weight: 500; line-height: 1; display: flex; justify-content: space-between; align-items: center; }
+  .label b {
+    font-weight: 500; font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums;
+  }
+  .desc { font-size: 12.5px; color: var(--muted-foreground); margin: 0; line-height: 1.5; }
 
+  /* Upload: card-like dashed input */
   .drop {
-    border: 1.5px solid var(--line);
-    background: #fff;
+    border: 1px dashed var(--input);
+    background: var(--background);
     border-radius: var(--radius);
-    padding: 14px 16px;
+    padding: 12px 14px;
     cursor: pointer;
     display: flex; align-items: center; gap: 12px;
-    transition: border-color .15s;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    transition: border-color .15s, background .15s;
   }
-  .drop:hover, .drop.over { border-color: var(--ink); }
-  .drop svg { flex: none; }
+  .drop:hover, .drop.over { background: var(--accent); border-color: var(--ring); }
+  .drop svg { flex: none; color: var(--muted-foreground); }
   .drop .txt { display: flex; flex-direction: column; min-width: 0; }
   .drop strong { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .drop span { font-size: 13px; color: var(--muted); }
+  .drop span { font-size: 12px; color: var(--muted-foreground); }
   input[type=file] { display: none; }
 
+  /* Tabs (TabsList / TabsTrigger) */
   .seg {
     display: grid; grid-template-columns: 1fr 1fr;
-    background: var(--btn); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 4px; gap: 4px;
+    background: var(--muted); border-radius: var(--radius);
+    padding: 3px; gap: 0; height: 38px;
   }
   .seg button {
-    border: 0; background: transparent; padding: 10px 6px; border-radius: 9px;
-    font: inherit; font-weight: 500; cursor: pointer; color: var(--ink);
-    display: flex; align-items: center; justify-content: center; gap: 10px;
+    border: 1px solid transparent; background: transparent; border-radius: calc(var(--radius) - 2px);
+    font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; color: var(--muted-foreground);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: color .15s, background .15s, box-shadow .15s;
   }
-  .seg button:not(.on):hover { background: #e6e6e6; }
-  .seg button.on { background: var(--ink); color: #fff; }
+  .seg button:hover { color: var(--foreground); }
+  .seg button.on { background: var(--background); color: var(--foreground); box-shadow: 0 1px 3px rgba(0,0,0,.1), 0 1px 2px -1px rgba(0,0,0,.1); }
   .seg i { display: inline-block; border: 1.5px solid currentColor; border-radius: 2px; }
-  .ico-sq { width: 13px; height: 13px; }
-  .ico-st { width: 9px; height: 16px; }
+  .ico-sq { width: 12px; height: 12px; }
+  .ico-st { width: 8px; height: 14px; }
+
+  /* Focus ring shared by interactive elements */
+  button:focus-visible, .drop:focus-within {
+    outline: none; box-shadow: 0 0 0 3px rgba(161,161,170,.5);
+  }
 
   /* shadcn-style slider: thin rounded track, filled range, white thumb with ring */
   .slider { padding: 6px 2px; }
@@ -108,21 +131,31 @@
   input[type=range]:focus-visible::-moz-range-thumb,
   input[type=range]:active::-moz-range-thumb { box-shadow: 0 0 0 4px rgba(24,24,27,.15); }
 
+  /* Button variant="outline" */
   .ghost {
-    border: 1px solid var(--line); background: var(--btn); border-radius: var(--radius);
-    padding: 10px; font: inherit; font-weight: 500; cursor: pointer; color: var(--ink);
+    height: 36px; padding: 0 16px;
+    border: 1px solid var(--border); background: var(--background); border-radius: calc(var(--radius) - 2px);
+    font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; color: var(--foreground);
+    box-shadow: 0 1px 2px rgba(0,0,0,.05);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .15s;
   }
-  .ghost:hover { background: #e6e6e6; }
+  .ghost:hover { background: var(--accent); }
 
+  /* Button variant="default" size="lg" */
   .export {
     margin-top: auto;
-    border: 0; border-radius: var(--radius); padding: 15px;
-    background: var(--ink); color: #fff;
-    font: inherit; font-weight: 600; font-size: 16px; cursor: pointer;
-    display: flex; align-items: center; justify-content: center; gap: 10px;
+    height: 40px; padding: 0 24px;
+    border: 0; border-radius: calc(var(--radius) - 2px);
+    background: var(--primary); color: var(--primary-foreground);
+    font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,.05);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .15s, opacity .15s;
   }
-  .export:disabled { opacity: .25; cursor: not-allowed; }
-  .hint { font-size: 13px; color: var(--muted); text-align: center; margin-top: -18px; }
+  .export:hover:not(:disabled) { background: rgba(24,24,27,.9); }
+  .export:disabled { opacity: .5; cursor: not-allowed; }
+  .hint { font-size: 12px; color: var(--muted-foreground); text-align: center; margin-top: -16px; }
 
   main {
     display: flex; align-items: center; justify-content: center;
@@ -132,9 +165,10 @@
   canvas#preview {
     max-width: 100%; max-height: 100%;
     width: auto; height: auto; min-width: 0; min-height: 0;
-    border: 1px solid var(--line);
+    border: 1px solid var(--border);
     border-radius: 4px;
     background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
   }
 
   .tabbar { display: none; }
@@ -161,7 +195,7 @@
     aside .group { display: none; }
     aside .group.active { display: flex; }
     aside .group.active + .group.active { margin-top: 14px; }
-    .label { font-size: 15px; }
+    .label { font-size: 14px; }
     .desc { display: none; }
     #sizeHint { display: block; }
 
@@ -190,7 +224,7 @@
   <div class="group" data-panel="photo">
     <div class="label">photo</div>
     <label class="drop" id="drop">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7 8m5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7 8m5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
       <div class="txt">
         <strong id="dropTitle">choisir une photo</strong>
         <span id="dropSub">ou glisser-déposer</span>
@@ -222,12 +256,12 @@
   <div class="group" data-panel="border">
     <div class="label">imperfection <b id="roughVal">5</b></div>
     <div class="slider"><input type="range" id="rough" min="0" max="10" step="1" value="5"></div>
-    <button class="ghost" id="reroll">↻ nouvelle variation</button>
+    <button class="ghost" id="reroll"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>nouvelle variation</button>
     <p class="desc">bords irréguliers façon scan argentique. 0 = bordure nette.</p>
   </div>
 
   <button class="export" id="export" disabled>
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5"/><path d="M4 19h16"/></svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5"/><path d="M4 19h16"/></svg>
     exporter
   </button>
 </aside>
@@ -358,7 +392,7 @@ function render() {
   if (!state.img) {
     const ctx = preview.getContext('2d');
     ctx.fillStyle = '#9a9a9a';
-    ctx.font = `500 ${Math.round(preview.width / 26)}px "IBM Plex Mono", ui-monospace, monospace`;
+    ctx.font = `500 ${Math.round(preview.width / 26)}px "Geist Mono", ui-monospace, monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('+ choisir une photo', preview.width / 2, preview.height / 2);
     preview.style.cursor = 'pointer';
