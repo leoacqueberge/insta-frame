@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame — cadre blanc pour Insta</title>
+<style>
+  :root {
+    --bg: #f3f2ef;
+    --panel: #ffffff;
+    --ink: #111;
+    --muted: #777;
+    --line: #e2e0dc;
+    --accent: #111;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    min-height: 100vh;
+  }
+  aside {
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -0.02em; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  .group { display: flex; flex-direction: column; gap: 10px; }
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); display: flex; justify-content: space-between; }
+  .label b { color: var(--ink); font-weight: 600; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
+
+  .drop {
+    border: 1.5px dashed #c9c6c0;
+    border-radius: 12px;
+    padding: 22px 14px;
+    text-align: center;
+    cursor: pointer;
+    color: var(--muted);
+    transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--ink); background: #faf9f7; color: var(--ink); }
+  .drop strong { display: block; color: var(--ink); margin-bottom: 2px; }
+  input[type=file] { display: none; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: #efeeeb; border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg button {
+    border: 0; background: transparent; padding: 9px 6px; border-radius: 8px;
+    font: inherit; font-size: 14px; cursor: pointer; color: var(--muted);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .seg i { display: inline-block; border: 1.5px solid currentColor; border-radius: 2px; }
+  .ico-sq { width: 13px; height: 13px; }
+  .ico-st { width: 9px; height: 15px; }
+
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  .export {
+    margin-top: auto;
+    border: 0; border-radius: 12px; padding: 15px;
+    background: var(--ink); color: #fff;
+    font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .export:disabled { opacity: .3; cursor: not-allowed; }
+  .hint { font-size: 12px; color: var(--muted); text-align: center; margin-top: -16px; }
+
+  main {
+    display: flex; align-items: center; justify-content: center;
+    padding: 40px; min-width: 0; min-height: 0;
+  }
+  .stage { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: calc(100vh - 80px); }
+  canvas#preview {
+    max-width: 100%; max-height: 100%;
+    width: auto; height: auto; min-width: 0; min-height: 0;
+    box-shadow: 0 10px 40px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.08);
+    background: #fff;
+  }
+
+  @media (max-width: 760px) {
+    html, body { height: auto; }
+    body { grid-template-columns: 1fr; grid-template-rows: auto auto; }
+    aside { border-right: 0; border-bottom: 1px solid var(--line); order: 2; }
+    main { order: 1; padding: 20px; }
+    .stage { height: 60vh; }
+    .export { margin-top: 0; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Frame <span>· cadre blanc</span></h1>
+
+  <div class="group">
+    <div class="label">Photo</div>
+    <label class="drop" id="drop">
+      <strong id="dropTitle">Choisir une photo</strong>
+      <span id="dropSub">ou glisser-déposer ici</span>
+      <input type="file" id="file" accept="image/*">
+    </label>
+  </div>
+
+  <div class="group">
+    <div class="label">Format</div>
+    <div class="seg" id="ratio">
+      <button data-r="square" class="on"><i class="ico-sq"></i>Carré</button>
+      <button data-r="story"><i class="ico-st"></i>Story</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="label">Inset <b id="insetVal">8%</b></div>
+    <input type="range" id="inset" min="0" max="30" step="0.5" value="8">
+  </div>
+
+  <div class="group">
+    <div class="label">Bordure noire <b id="borderVal">3</b></div>
+    <input type="range" id="border" min="0" max="20" step="1" value="3">
+  </div>
+
+  <div class="group">
+    <div class="label">Fichier</div>
+    <div class="seg" id="fmt">
+      <button data-f="jpeg" class="on">JPG</button>
+      <button data-f="png">PNG</button>
+    </div>
+  </div>
+
+  <button class="export" id="export" disabled>Exporter en 4K</button>
+  <div class="hint" id="sizeHint">3840 × 3840 px</div>
+</aside>
+
+<main>
+  <div class="stage"><canvas id="preview"></canvas></div>
+</main>
+
+<script>
+const SIZES = { square: [3840, 3840], story: [2160, 3840] };
+const state = { img: null, name: 'photo', ratio: 'square', inset: 8, border: 3, fmt: 'jpeg' };
+
+const $ = id => document.getElementById(id);
+const preview = $('preview');
+
+// Draw the composition into a W×H context.
+// inset = % of the short side, border = thousandths of the short side.
+function draw(ctx, W, H) {
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+  if (!state.img) return;
+
+  const short = Math.min(W, H);
+  const pad = short * state.inset / 100;
+  const b = state.border === 0 ? 0 : Math.max(1, short * state.border / 1000);
+
+  // Box available for the photo + its border
+  const boxW = W - 2 * pad - 2 * b;
+  const boxH = H - 2 * pad - 2 * b;
+  const iw = state.img.width, ih = state.img.height;
+  const s = Math.min(boxW / iw, boxH / ih);
+  const w = iw * s, h = ih * s;
+  const x = (W - w) / 2, y = (H - h) / 2;
+
+  if (b > 0) {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x - b, y - b, w + 2 * b, h + 2 * b);
+  }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(state.img, x, y, w, h);
+}
+
+function render() {
+  const [W, H] = SIZES[state.ratio];
+  const scale = 1200 / Math.max(W, H) * (window.devicePixelRatio > 1 ? 1.5 : 1);
+  preview.width = Math.round(W * scale);
+  preview.height = Math.round(H * scale);
+  draw(preview.getContext('2d'), preview.width, preview.height);
+  $('sizeHint').textContent = `${W} × ${H} px`;
+}
+
+async function loadFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  try {
+    state.img = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    // Fallback for browsers without createImageBitmap options
+    const url = URL.createObjectURL(file);
+    state.img = await new Promise((res, rej) => {
+      const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url;
+    });
+  }
+  state.name = file.name.replace(/\.[^.]+$/, '') || 'photo';
+  $('dropTitle').textContent = file.name;
+  $('dropSub').textContent = `${state.img.width} × ${state.img.height} — cliquer pour changer`;
+  $('export').disabled = false;
+  render();
+}
+
+// Upload / drag & drop
+$('file').addEventListener('change', e => loadFile(e.target.files[0]));
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+document.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
+
+// Segmented controls
+function seg(id, key, attr) {
+  $(id).addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    [...$(id).children].forEach(c => c.classList.toggle('on', c === btn));
+    state[key] = btn.dataset[attr];
+    render();
+  });
+}
+seg('ratio', 'ratio', 'r');
+seg('fmt', 'fmt', 'f');
+
+// Sliders
+$('inset').addEventListener('input', e => { state.inset = +e.target.value; $('insetVal').textContent = state.inset + '%'; render(); });
+$('border').addEventListener('input', e => { state.border = +e.target.value; $('borderVal').textContent = state.border; render(); });
+
+// Export at full 4K resolution
+$('export').addEventListener('click', async () => {
+  const btn = $('export');
+  btn.disabled = true; btn.textContent = 'Export…';
+  const [W, H] = SIZES[state.ratio];
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  draw(c.getContext('2d'), W, H);
+  const type = state.fmt === 'png' ? 'image/png' : 'image/jpeg';
+  const blob = await new Promise(r => c.toBlob(r, type, 0.95));
+  const fname = `${state.name}-${state.ratio}-4k.${state.fmt === 'png' ? 'png' : 'jpg'}`;
+  const file = new File([blob], fname, { type });
+
+  // On mobile, the share sheet lets you save straight to Photos
+  const mobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
+  if (mobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch {}
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fname;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  btn.disabled = false; btn.textContent = 'Exporter en 4K';
+});
+
+render();
+</script>
+</body>
+</html>
