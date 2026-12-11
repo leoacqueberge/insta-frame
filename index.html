@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Frame — cadre blanc pour Insta</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -65,7 +65,7 @@
     background: var(--background);
     border-radius: var(--radius);
     padding: 12px 14px;
-    cursor: pointer;
+    cursor: pointer; position: relative;
     display: flex; align-items: center; gap: 12px;
     box-shadow: 0 1px 2px rgba(0,0,0,.04);
     transition: border-color .15s, background .15s;
@@ -75,7 +75,11 @@
   .drop .txt { display: flex; flex-direction: column; min-width: 0; }
   .drop strong { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .drop span { font-size: 12px; color: var(--muted-foreground); }
-  input[type=file] { display: none; }
+  /* Visually hidden, not display:none: iOS Safari won't always open the picker for a hidden input */
+  input[type=file] {
+    position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden;
+    clip: rect(0 0 0 0); pointer-events: none;
+  }
 
   /* Tabs (TabsList / TabsTrigger) */
   .seg {
@@ -161,14 +165,14 @@
   .hint { font-size: 12px; color: var(--muted-foreground); text-align: center; margin-top: -16px; }
 
   main {
-    display: flex; align-items: center; justify-content: center;
-    padding: 48px; min-width: 0; min-height: 0;
+    position: relative; min-width: 0; min-height: 0;
   }
-  .stage { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: calc(100vh - 96px); }
+  /* The stage is absolutely positioned so its size never depends on the canvas;
+     JS then fits the canvas inside it (Safari mis-resolves % heights in flex items). */
+  .stage { position: absolute; inset: 48px; display: flex; align-items: center; justify-content: center; }
   canvas#preview {
     cursor: pointer;
-    max-width: 100%; max-height: 100%;
-    width: auto; height: auto; min-width: 0; min-height: 0;
+    display: block; max-width: 100%; max-height: 100%;
     border: 1px solid var(--border);
     border-radius: 4px;
     background: #fff;
@@ -178,16 +182,18 @@
   .tabbar { display: none; }
 
   @media (max-width: 760px) {
-    html, body { height: 100%; overflow: hidden; }
+    html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+    /* Pin the app to the visible viewport so Safari's toolbars can't cover the tab bar */
     body {
+      position: fixed; inset: 0;
       display: flex; flex-direction: column;
-      height: 100dvh; background: #000;
+      background: #000;
+      -webkit-tap-highlight-color: transparent;
     }
     main {
       order: 1; flex: 1; min-height: 0; background: #fff;
-      padding: max(16px, env(safe-area-inset-top)) 16px 8px;
     }
-    .stage { height: 100%; }
+    .stage { inset: max(16px, env(safe-area-inset-top)) 16px 8px; }
     canvas#preview { border-radius: 3px; }
 
     aside {
@@ -447,19 +453,68 @@ function render() {
   if (!state.img) drawPlaceholder(preview.getContext('2d'), preview.width, preview.height);
   preview.title = state.img ? 'cliquer pour changer de photo' : 'choisir une photo';
   $('sizeHint').textContent = `${W} × ${H} px`;
+  fitPreview();
 }
 
-async function loadFile(file) {
-  if (!file || !file.type.startsWith('image/')) return;
-  try {
-    state.img = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  } catch {
-    // Fallback for browsers without createImageBitmap options
+// Size the preview's CSS box to fit the stage, keeping the ratio.
+const stage = document.querySelector('.stage');
+function fitPreview() {
+  const aw = stage.clientWidth, ah = stage.clientHeight;
+  if (!aw || !ah) return;
+  const ratio = preview.width / preview.height;
+  let w = aw, h = aw / ratio;
+  if (h > ah) { h = ah; w = ah * ratio; }
+  preview.style.width = Math.floor(w) + 'px';
+  preview.style.height = Math.floor(h) + 'px';
+}
+if (window.ResizeObserver) new ResizeObserver(fitPreview).observe(stage);
+window.addEventListener('resize', fitPreview);
+
+// Longest side kept in memory. The export never needs more than 3840 px, and a
+// full-size 48 MP iPhone photo can exhaust Safari's canvas memory and crash the tab.
+const MAX_SIDE = 4096;
+
+function decodeImage(file) {
+  return new Promise((res, rej) => {
     const url = URL.createObjectURL(file);
-    state.img = await new Promise((res, rej) => {
-      const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url;
-    });
+    const im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url); res(im); };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode')); };
+    im.src = url; // <img> applies the EXIF orientation in all current browsers
+  });
+}
+
+function downscale(im) {
+  const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+  const s = Math.min(1, MAX_SIDE / Math.max(iw, ih));
+  const c = document.createElement('canvas');
+  c.width = Math.round(iw * s); c.height = Math.round(ih * s);
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(im, 0, 0, c.width, c.height);
+  return c;
+}
+
+let loading = false;
+async function loadFile(file) {
+  if (!file || loading) return;
+  if (file.type && !file.type.startsWith('image/')) return;
+  loading = true;
+  $('dropTitle').textContent = 'chargement…';
+  $('dropSub').textContent = file.name;
+  try {
+    const im = await decodeImage(file);
+    const next = downscale(im);
+    if (state.img) state.img.width = state.img.height = 0; // release the previous photo
+    state.img = next;
+  } catch {
+    $('dropTitle').textContent = state.img ? state.name : 'choisir une photo';
+    $('dropSub').textContent = 'format non pris en charge, réessaie avec un jpg';
+    loading = false;
+    return;
   }
+  loading = false;
   state.name = file.name.replace(/\.[^.]+$/, '') || 'photo';
   $('dropTitle').textContent = file.name;
   $('dropSub').textContent = `${state.img.width} × ${state.img.height} · cliquer pour changer`;
@@ -469,11 +524,15 @@ async function loadFile(file) {
 }
 
 // Upload / drag & drop
-$('file').addEventListener('change', e => loadFile(e.target.files[0]));
+$('file').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = ''; // so picking the same photo again still fires "change"
+  loadFile(f);
+});
 const drop = $('drop');
 ['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (!drop.classList.contains('over')) { drop.classList.add('over'); if (!state.img) render(); } }));
 ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); if (!state.img) render(); }));
-document.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
+document.addEventListener('drop', e => e.dataTransfer && loadFile(e.dataTransfer.files[0]));
 
 // Segmented controls
 function seg(id, key, attr) {
@@ -505,6 +564,7 @@ $('export').addEventListener('click', async () => {
   draw(c.getContext('2d'), W, H);
   const type = 'image/jpeg';
   const blob = await new Promise(r => c.toBlob(r, type, 0.95));
+  c.width = c.height = 0; // free the 4K buffer right away (iOS keeps canvas memory around)
   const fname = `${state.name}-${state.ratio}${state.theme === 'dark' ? '-noir' : ''}-4k.jpg`;
   const file = new File([blob], fname, { type });
 
