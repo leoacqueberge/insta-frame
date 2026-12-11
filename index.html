@@ -299,7 +299,7 @@
 
   <button class="export" id="export" disabled>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5"/><path d="M4 19h16"/></svg>
-    exporter
+    <span class="lbl">exporter</span>
   </button>
 </aside>
 
@@ -317,12 +317,12 @@
   <button data-tab="border">
     <svg viewBox="0 0 24 24"><path d="M4 5.5C8 4 15 4.5 20 4c.5 5 .3 10 .5 15.5-5 .6-11 .2-16 .5C4 14 4.3 10 4 5.5Z"/></svg>bordure</button>
   <button data-tab="export" class="tab-export">
-    <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5"/><path d="M4 19h16"/></svg>exporter</button>
+    <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5"/><path d="M4 19h16"/></svg><span class="lbl">exporter</span></button>
 </nav>
 
 <script>
 const SIZES = { square: [3840, 3840], story: [2160, 3840] };
-const state = { img: null, name: 'photo', ratio: 'square', inset: 8, border: 10, rough: 2, seed: 7, theme: 'light' };
+const state = { img: null, name: 'photo', ratio: 'square', inset: 8, border: 10, rough: 2, seed: 7, theme: 'light', imgId: 0 };
 
 const $ = id => document.getElementById(id);
 const preview = $('preview');
@@ -473,6 +473,7 @@ function render() {
   preview.title = state.img ? 'cliquer pour changer de photo' : 'choisir une photo';
   $('sizeHint').textContent = `${W} × ${H} px`;
   fitPreview();
+  scheduleExport();
 }
 
 // Size the preview's CSS box to fit the stage, keeping the ratio.
@@ -527,6 +528,7 @@ async function loadFile(file) {
     const next = downscale(im);
     if (state.img) state.img.width = state.img.height = 0; // release the previous photo
     state.img = next;
+    state.imgId++;
   } catch {
     $('dropTitle').textContent = state.img ? state.name : 'choisir une photo';
     $('dropSub').textContent = 'format non pris en charge, réessaie avec un jpg';
@@ -573,10 +575,17 @@ $('border').addEventListener('input', e => { state.border = +e.target.value; $('
 $('rough').addEventListener('input', e => { state.rough = +e.target.value; $('roughVal').textContent = state.rough; render(); });
 $('reroll').addEventListener('click', () => { state.seed = Math.floor(Math.random() * 1e9); render(); });
 
-// Export at full 4K resolution
-$('export').addEventListener('click', async () => {
-  const btn = $('export');
-  btn.disabled = true;
+// Export at full 4K resolution.
+// iOS only opens the share sheet if navigator.share() is called right after the tap,
+// but encoding a 4K JPEG takes too long for that. So on phones the file is prepared
+// in the background after each change, and the tap shares the ready file at once.
+const shareMode = /iPhone|iPad|Android/i.test(navigator.userAgent) && !!navigator.share;
+const exportKey = () => [state.imgId, state.ratio, state.theme, state.inset, state.border, state.rough, state.seed].join('|');
+let ready = null;      // { key, file } for the current settings
+let building = null;   // promise of the file being encoded
+let buildTimer = 0;
+
+async function makeFile() {
   const [W, H] = SIZES[state.ratio];
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
@@ -585,20 +594,73 @@ $('export').addEventListener('click', async () => {
   const blob = await new Promise(r => c.toBlob(r, type, 0.95));
   c.width = c.height = 0; // free the 4K buffer right away (iOS keeps canvas memory around)
   const fname = `${state.name}-${state.ratio}${state.theme === 'dark' ? '-noir' : ''}-4k.jpg`;
-  const file = new File([blob], fname, { type });
+  return new File([blob], fname, { type });
+}
 
-  // On mobile, the share sheet lets you save straight to Photos
-  const mobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
-  if (mobile && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); } catch {}
-  } else {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = fname;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+function build() {
+  if (building) return building;
+  const key = exportKey();
+  building = makeFile().then(file => {
+    building = null;
+    if (key === exportKey()) { ready = { key, file }; setExportLabel('partager'); }
+    else scheduleExport(); // settings changed while encoding
+    return file;
+  }, err => { building = null; throw err; });
+  return building;
+}
+
+function scheduleExport() {
+  if (!shareMode || !state.img) return;
+  if (ready && ready.key !== exportKey()) ready = null;
+  setExportLabel(ready ? 'partager' : 'exporter');
+  clearTimeout(buildTimer);
+  buildTimer = setTimeout(build, 500); // wait until the sliders stop moving
+}
+
+function setExportLabel(t) {
+  document.querySelectorAll('.lbl').forEach(el => el.textContent = t);
+}
+
+function download(file) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+async function share(file) {
+  if (!(navigator.canShare && navigator.canShare({ files: [file] }))) return download(file);
+  try {
+    await navigator.share({ files: [file] });
+  } catch (e) {
+    if (e.name === 'AbortError') return; // user closed the sheet
+    throw e;
   }
-  btn.disabled = false;
+}
+
+$('export').addEventListener('click', async () => {
+  const btn = $('export');
+  if (!state.img || btn.dataset.busy) return;
+
+  if (!shareMode) {
+    btn.dataset.busy = 1; btn.disabled = true;
+    try { download(await makeFile()); } finally { delete btn.dataset.busy; btn.disabled = false; }
+    return;
+  }
+
+  // File already prepared: share synchronously inside the tap
+  if (ready && ready.key === exportKey()) {
+    share(ready.file).catch(() => download(ready.file));
+    return;
+  }
+
+  // Not ready yet: finish encoding, then ask for one more tap to share
+  btn.dataset.busy = 1;
+  setExportLabel('préparation…');
+  try { await build(); } catch { setExportLabel('exporter'); delete btn.dataset.busy; return; }
+  delete btn.dataset.busy;
+  setExportLabel('partager');
 });
 
 // Mobile tab bar
