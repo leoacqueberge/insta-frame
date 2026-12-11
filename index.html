@@ -443,28 +443,14 @@ function drawPlaceholder(ctx, W, H) {
   ctx.fill(); ctx.stroke();
   ctx.restore();
 
-  // icon in a circle
-  const cx = W / 2, cy = H / 2 - u * 0.07, r = u * 0.065;
-  ctx.fillStyle = dark ? '#27272a' : '#ffffff';
-  ctx.strokeStyle = dark ? '#3f3f46' : '#e4e4e7';
-  ctx.lineWidth = Math.max(1, u / 400);
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  const fg = dark ? '#fafafa' : '#18181b';
-  ctx.strokeStyle = fg; ctx.lineWidth = u / 180; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const a = r * 0.42;
+  // just an arrow
+  const cx = W / 2, cy = H / 2, a = u * 0.035;
+  ctx.strokeStyle = hover ? (dark ? '#fafafa' : '#18181b') : (dark ? '#a1a1aa' : '#71717a');
+  ctx.lineWidth = u / 220; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath();
   ctx.moveTo(cx, cy + a); ctx.lineTo(cx, cy - a);
-  ctx.moveTo(cx - a * 0.75, cy - a * 0.25); ctx.lineTo(cx, cy - a); ctx.lineTo(cx + a * 0.75, cy - a * 0.25);
+  ctx.moveTo(cx - a * 0.7, cy - a * 0.3); ctx.lineTo(cx, cy - a); ctx.lineTo(cx + a * 0.7, cy - a * 0.3);
   ctx.stroke();
-
-  // text
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = fg;
-  ctx.font = `500 ${Math.round(u / 28)}px "Geist Mono", ui-monospace, monospace`;
-  ctx.fillText('choisir une photo', cx, cy + r + u * 0.06);
-  ctx.fillStyle = '#71717a';
-  ctx.font = `400 ${Math.round(u / 40)}px "Geist Mono", ui-monospace, monospace`;
-  ctx.fillText('cliquer ou glisser-déposer', cx, cy + r + u * 0.11);
 }
 
 function render() {
