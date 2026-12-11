@@ -3,6 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="frame">
+<script>
+  // Safari 26+ on iPhone floats its toolbar over the bottom of the page,
+  // and env(safe-area-inset-bottom) doesn't include it: flag it so the tab bar
+  // can sit above it. Not needed when opened from the home screen.
+  (function () {
+    var ua = navigator.userAgent, v = /Version\/(\d+)/.exec(ua);
+    if (/iPhone/.test(ua) && v && +v[1] >= 26 && !navigator.standalone &&
+        !/CriOS|FxiOS|EdgiOS/.test(ua)) document.documentElement.classList.add('ios-float-bar');
+  })();
+</script>
 <title>Frame — cadre blanc pour Insta</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -213,6 +226,8 @@
       order: 3; display: flex; justify-content: space-around; gap: 4px;
       background: #000; padding: 8px 8px max(8px, env(safe-area-inset-bottom));
     }
+    /* Clear Safari's floating toolbar (about 82pt from the bottom on recent iPhones) */
+    .ios-float-bar .tabbar { padding-bottom: calc(max(8px, env(safe-area-inset-bottom)) + 54px); }
     .tabbar button {
       flex: 1; border: 0; background: transparent; color: #fff;
       font: inherit; font-size: 12px; padding: 7px 2px 6px; border-radius: 12px;
