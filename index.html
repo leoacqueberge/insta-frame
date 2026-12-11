@@ -109,7 +109,19 @@
     transition: color .15s, background .15s, box-shadow .15s;
   }
   .seg button:hover { color: var(--foreground); }
-  .seg button.on { background: var(--background); color: var(--foreground); box-shadow: 0 1px 3px rgba(0,0,0,.1), 0 1px 2px -1px rgba(0,0,0,.1); }
+  .seg button.on { color: var(--foreground); }
+  /* sliding active pill */
+  .seg { position: relative; }
+  .seg button { position: relative; z-index: 1; }
+  .seg::before {
+    content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px;
+    width: calc(50% - 3px);
+    background: var(--background); border-radius: calc(var(--radius) - 2px);
+    box-shadow: 0 1px 3px rgba(0,0,0,.1), 0 1px 2px -1px rgba(0,0,0,.1);
+    transition: transform .28s cubic-bezier(.3, .7, .2, 1);
+  }
+  .seg[data-i="1"]::before { transform: translateX(100%); }
+  @media (prefers-reduced-motion: reduce) { .seg::before { transition: none; } }
   .seg i { display: inline-block; border: 1.5px solid currentColor; border-radius: 2px; }
   .ico-sq { width: 12px; height: 12px; }
   .ico-st { width: 8px; height: 14px; }
@@ -552,7 +564,9 @@ document.addEventListener('drop', e => e.dataTransfer && loadFile(e.dataTransfer
 function seg(id, key, attr) {
   $(id).addEventListener('click', e => {
     const btn = e.target.closest('button'); if (!btn) return;
-    [...$(id).children].forEach(c => c.classList.toggle('on', c === btn));
+    const kids = [...$(id).children];
+    kids.forEach(c => c.classList.toggle('on', c === btn));
+    $(id).dataset.i = kids.indexOf(btn);
     state[key] = btn.dataset[attr];
     render();
   });
